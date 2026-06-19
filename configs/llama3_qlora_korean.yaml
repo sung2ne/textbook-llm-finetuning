@@ -1,0 +1,75 @@
+
+# 베이스 모델
+base_model: meta-llama/Meta-Llama-3-8B-Instruct
+model_type: LlamaForCausalLM
+tokenizer_type: AutoTokenizer
+trust_remote_code: false
+
+# 양자화 설정 (QLoRA)
+load_in_4bit: true
+strict: false
+
+# 데이터셋
+datasets:
+  - path: beomi/KoAlpaca-v1.1a
+    type: alpaca                # 포맷 자동 처리
+    split: train
+
+dataset_prepared_path: ./data/prepared
+val_set_size: 0.02             # 2%를 검증셋으로
+
+# 출력
+output_dir: ./output/llama3-8b-koalpaca
+
+# LoRA 설정
+adapter: qlora
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_target_linear: true       # 모든 linear 레이어에 적용
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+
+# 시퀀스 설정
+sequence_len: 2048
+sample_packing: true           # 짧은 샘플을 패킹해 효율 향상
+
+# 학습 설정
+micro_batch_size: 2
+gradient_accumulation_steps: 4
+num_epochs: 3
+optimizer: adamw_bnb_8bit      # 8bit Adam (메모리 절약)
+lr_scheduler: cosine
+learning_rate: 2e-4
+warmup_ratio: 0.03
+
+# 정밀도
+bf16: auto                     # GPU가 지원하면 BF16, 아니면 FP16
+
+# 메모리 최적화
+flash_attention: true
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+# 로깅 및 저장
+logging_steps: 10
+eval_steps: 100
+save_steps: 100
+save_total_limit: 3
+load_best_model_at_end: true
+eval_table_size: 5             # 평가 시 샘플 몇 건을 로그에 보여줄지
+
+# W&B 통합
+wandb_project: llama3-korean-finetune
+wandb_entity: your-username
+wandb_run_name: llama3-8b-koalpaca-v1
+
+# 시드
+seed: 42
